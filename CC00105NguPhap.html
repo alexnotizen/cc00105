@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BÀI 5 – NGỮ PHÁP - Flashcard</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0; min-height:100vh; font-family:Arial,"Microsoft YaHei",sans-serif;
+  background:#fdfbf7;
+  display:flex; justify-content:center; color:#202124;
+}
+.app{width:min(860px,96vw); padding:30px 0 40px}
+h1{text-align:center;margin:0 0 15px;font-size:32px; font-weight: bold;}
+.progress{text-align:center;font-size:18px;color:#444;margin-bottom:20px; font-weight: bold;}
+.card-wrap{perspective:1200px; cursor:pointer}
+.card{
+  width:100%; height:592px; position:relative; transform-style:preserve-3d;
+  transition:transform .55s ease;
+}
+.card.flipped{transform:rotateY(180deg)}
+.face{
+  position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden;
+  border-radius:24px; background:white; box-shadow:0 15px 45px rgba(0,0,0,.15);
+  display:flex; flex-direction:column; padding:36px; border:3px solid #eee; overflow-y:auto;
+}
+.front{justify-content:flex-start; align-items:flex-start; text-align:left}
+.back{transform:rotateY(180deg); text-align:left; align-items:flex-start; justify-content:flex-start; padding-top:40px;}
+
+.hl{color: #7c2d12; font-weight: bold; background-color: #fef08a; padding: 2px 6px; border-radius: 4px; border: 1px solid #eab308;}
+.hl-blue { color: #ffffff; font-weight: bold; background-color: #2563eb; padding: 2px 6px; border-radius: 4px; }
+.hl-red { color: #dc2626; font-weight: bold; }
+
+/* Pinyin mặt trước: căn giữa */
+.pinyin{
+  font-size:1.55em;
+  color:#666666;
+  margin-bottom:12px;
+  font-weight:bold;
+  text-align:center;
+  width:100%;
+}
+
+.zh-front { font-size: 2em; font-weight: bold; margin-bottom: 8px; line-height: 1.3; color: #dc2626; text-align: center; width: 100%; }
+
+/* Mặt sau */
+.zh-back { color: #2563eb; font-weight: bold; font-size: 1.65em; line-height: 1.2; display: inline-block; margin-top: 10px; margin-bottom: 2px; }
+.pinyin-back { color: #666666; font-weight: bold; font-size: 1.05em; display: block; margin: 2px 0; }
+.vi-back { font-size: 1.05em; color: #333; display: block; margin-bottom: 14px; }
+
+.desc-front { font-size: 1.2em; color: #333; margin: 12px 0; text-align: left; width: 100%; line-height: 1.5; }
+.desc{font-size: 1.3em; color: #333; margin: 0; text-align: left; width: 100%; line-height: 1.45;}
+
+.controls{display:flex;gap:20px;justify-content:center;margin-top:30px}
+button{
+  border:0;border-radius:20px;padding:20px 35px;font-size:22px;
+  cursor:pointer;background:#e9eef7;color:#233044; font-weight: bold; box-shadow: 0 4px 6px rgba(0,0,0,.1);
+}
+button.primary{background:#2563eb;color:white}
+</style>
+</head>
+
+<body>
+<div class="app">
+  <h1 id="title">BÀI 5 – NGỮ PHÁP</h1>
+  <div class="progress" id="progress"></div>
+
+  <div class="card-wrap" id="cardWrap" onclick="flipCard()">
+    <div class="card" id="card">
+      <div class="face front" id="frontFace"></div>
+      <div class="face back" id="backFace"></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button onclick="event.stopPropagation();prevCard()">← TRƯỚC</button>
+    <button class="primary" onclick="event.stopPropagation();flipCard()">LẬT THẺ</button>
+    <button onclick="event.stopPropagation();nextCard()">TIẾP →</button>
+  </div>
+</div>
+
+<script>
+const cards = [
+  // THẺ 1
+  {
+    f: "<div style='text-align:center; width:100%; font-size:1.6em; font-weight:bold; margin-bottom:5px;'>CÓ HƠI ĐẮT</div>" +
+       "<div class='zh-front'>有<span class='hl-blue'>有一点</span>贵</div>" +
+       "<div class='pinyin'>yǒu yīdiǎn guì</div>" +
+       "<div class='desc-front' style='font-size: 1.62em;'>" +
+       "[有一點 + tính chất] diễn tả mức độ “có hơi”. Chỉ dùng khi nhận xét với ngụ ý không hài lòng.<br><br>" +
+       "Cho nên sẽ không nói khi khen ngợi, chẳng hạn, không nói là 他妹妹<span class='hl-blue'>有一点</span>漂亮" +
+       "</div>",
+    b: "<div class='desc' style='line-height:1.5;'>" +
+       "<span class='zh-back'>這碗牛肉麵有一點辣。</span><br><span class='pinyin-back'>Zhè wǎn niúròu miàn yǒu yīdiǎn là.</span><span class='vi-back'>Bát mì bò này hơi cay.</span>" +
+       "<span class='zh-back'>那支手機有一點貴。</span><br><span class='pinyin-back'>Nà zhī shǒujī yǒu yīdiǎn guì.</span><span class='vi-back'>Cái điện thoại đó hơi đắt.</span>" +
+       "<span class='zh-back'>他的房子有一點舊。</span><br><span class='pinyin-back'>Tā de fángzi yǒu yīdiǎn jiù.</span><span class='vi-back'>Nhà anh ta hơi cũ.</span>" +
+       "<span class='zh-back'></i>今天有一點熱。</span><br><span class='pinyin-back'>Jīntiān yǒu yīdiǎn rè.</span><span class='vi-back'>Buổi sáng hôm nay có hơi nóng.</span>" +
+       "<span class='zh-back'>麵有一點辣。</span><br><span class='pinyin-back'>Miàn yǒu yīdiǎn là.</span><span class='vi-back'>Mì hơi cay.</span>" +
+       "<span class='zh-back'>這家店有一點小。</span><br><span class='pinyin-back'>Zhè jiā diàn yǒu yīdiǎn xiǎo.</span><span class='vi-back'>Cửa hàng này hơi nhỏ.</span>" +
+       "<span class='zh-back'>菜有點多了。</span><br><span class='pinyin-back'>Cài yǒudiǎn duō le.</span><span class='vi-back'>Món ăn hơi nhiều rồi.</span>" +
+       "</div>"
+  },
+
+  // THẺ 2
+  {
+    f: "<div style='text-align:center; width:100%; font-size:1.6em; font-weight:bold; margin-bottom:5px;'>BẠN LÀM RẤT TỐT</div>" +
+       "<div class='zh-front'>你做<span class='hl-blue'>得</span>好</div>" +
+       "<div class='pinyin'>Nǐ zuò de hǎo</div>" +
+       "<div class='desc-front' style='font-size: 1.62em;'>" +
+       "Để miêu tả trạng thái của quá trình, hoặc của hành động đã hoàn thành:<br><br>" +
+       "Khẳng định: <b>Hành động + <span style='color: #dc2626; font-weight: bold;'>得</span> + Tính chất</b><br>" +
+       "Phủ định: <b>Hành động + <span style='color: #dc2626; font-weight: bold;'>得不</span> + Tính chất</b>" +
+       "</div>",
+    b: "<div class='desc' style='line-height:1.5;'>" +
+       "<span class='zh-back'>這個人學得不錯</span><br><span class='pinyin-back'>Zhège rén xué de búcuò.</span><span class='vi-back'>Người này học khá tốt.</span>" +
+       "<span class='zh-back'>你說得很好</span><br><span class='pinyin-back'>Nǐ shuō de hěn hǎo.</span><span class='vi-back'>Bạn nói rất tốt.</span>" +
+       "<span class='zh-back'>他的咖啡賣得不好。</span><br><span class='pinyin-back'>Tā de kāfēi mài de bù hǎo.</span><span class='vi-back'>Cà phê của anh ấy bán không tốt (không bán chạy).</span>" +
+       "<span class='zh-back'>這支手機賣得很便宜。</span><br><span class='pinyin-back'>Zhè zhī shǒujī mài de hěn piányi.</span><span class='vi-back'>Cái điện thoại này bán rất rẻ.</span>" +
+       "</div>"
+  },
+
+  // THẺ 3
+  {
+    f: "<div style='text-align:center; width:100%; font-size:1.6em; font-weight:bold; margin-bottom:5px;'>BẠN NẤU ĂN RẤT NGON</div>" +
+       "<div class='zh-front'>你做飯做<span class='hl-blue'>得</span>真好吃</div>" +
+       "<div class='pinyin'>Nǐ zuò fàn zuò de zhēn hǎochī</div>" +
+       "<div class='desc-front' style='font-size: 1.62em;'>" +
+       "Để miêu tả trạng thái của quá trình, hoặc của hành động đã hoàn thành mà còn có thêm đối tượng hành động:<br><br>" +
+       "Khẳng định: <b>Hành động + Đối tượng + Lặp lại hành động + <span style='color: #dc2626; font-weight: bold;'>得</span> + Tính chất</b><br>" +
+       "Phủ định: <b>Hành động + Đối tượng + Lặp lại hành động + <span style='color: #dc2626; font-weight: bold;'>得不</span> + Tính chất</b><br><br>" +
+       "<b><span style='color: #dc2626; font-weight: bold;'>得</span></b> thường đi kèm sau động từ, cho nên nếu động từ còn đi kèm với đối tượng thì phải lặp lại động từ, để <b><span style='color: #dc2626; font-weight: bold;'>得</span></b> vẫn đi kèm sau động từ.<br><br>" +
+       "Lưu ý: Khi dùng các động từ sau, đều phải lặp lại âm tiết đầu tiên: <b><span style='color: #dc2626; font-weight: bold;'>跳舞</span></b>, <b><span style='color: #dc2626; font-weight: bold;'>唱歌</span></b>, <b><span style='color: #dc2626; font-weight: bold;'>起床</span></b>, <b><span style='color: #dc2626; font-weight: bold;'>跑步</span></b>, <b><span style='color: #dc2626; font-weight: bold;'>洗澡</span></b>, <b><span style='color: #dc2626; font-weight: bold;'>睡覺</span></b>, <b><span style='color: #dc2626; font-weight: bold;'>游泳</span></b>…" +
+       "</div>",
+    b: "<div class='desc' style='line-height:1.5;'>" +
+       "<span class='zh-back'>你做飯做得真好吃。</span><br><span class='pinyin-back'>Nǐ zuò fàn zuò de zhēn hǎochī.</span><span class='vi-back'>Bạn nấu ăn nấu thật là ngon.</span>" +
+       "<span class='zh-back'>你說中文說得很好。</span><br><span class='pinyin-back'>Nǐ shuō zhōngwén shuō de hěn hǎo.</span><span class='vi-back'>Bạn nói tiếng Trung rất giỏi.</span>" +
+       "<span class='zh-back'>他做甜點做得不好。</span><br><span class='pinyin-back'>Tā zuò tiándiǎn zuò de bù hǎo.</span><span class='vi-back'>Anh ấy làm món tráng miệng không ngon.</span>" +
+       "<span class='zh-back'>王先生打網球打得不好。</span><br><span class='pinyin-back'>Wáng xiānshēng dǎ wǎngqiú dǎ de bù hǎo.</span><span class='vi-back'>Ông Vương đánh tennis đánh không tốt.</span>" +
+       "<span class='zh-back'>點菜點得不多。</span><br><span class='pinyin-back'>Diǎn cài diǎn de bù duō.</span><span class='vi-back'>Gọi món gọi không nhiều.</span>" +
+       "<span class='zh-back'>我哥哥游泳游得很好。</span><br><span class='pinyin-back'>Wǒ gēge yóuyǒng yóu de hěn hǎo.</span><span class='vi-back'>Anh trai tôi bơi rất giỏi.</span>" +
+       "<span class='zh-back'>爸爸每天睡覺睡得很晚。</span><br><span class='pinyin-back'>Bàba měitiān shuìjiào shuì de hěn wǎn.</span><span class='vi-back'>Bố mỗi ngày đi ngủ rất muộn.</span>" +
+       "</div>"
+  },
+
+  // THẺ 4
+  {
+    f: "<div style='text-align:center; width:100%; font-size:1.6em; font-weight:bold; margin-bottom:5px;'>ĐỒ ĂN VẶT ĐÀI LOAN, BẠN LÀM RẤT NGON</div>" +
+       "<div class='zh-front'><span class='hl-blue'>台灣小吃</span>,你做<span class='hl-blue'>得</span>真好吃</div>" +
+       "<div class='pinyin'>Táiwān xiǎochī, nǐ zuò de zhēn hǎochī</div>" +
+       "<div class='desc-front' style='font-size: 1.62em;'>" +
+       "Đối tượng của hành động nếu đã xác định (thường có nhiều âm tiết) có thể đưa lên <b>đầu câu</b> hoặc <b>ngay sau chủ ngữ</b>, lúc này không cần lặp lại động từ." +
+       "</div>",
+    b: "<div class='desc' style='line-height:1.5;'>" +
+       "<span class='zh-back'>中文，你說得很好。</span><br><span class='pinyin-back'>Zhōngwén, nǐ shuō de hěn hǎo.</span><span class='vi-back'>Tiếng Trung, bạn nói rất tốt.</span>" +
+       "<span class='zh-back'>你中文說得很好。</span><br><span class='pinyin-back'>Nǐ zhōngwén shuō de hěn hǎo.</span><span class='vi-back'>Bạn nói tiếng Trung rất tốt.</span>" +
+       "<span class='zh-back'>他這種甜點做得很好吃。</span><br><span class='pinyin-back'>Tā zhè zhǒng tiándiǎn zuò de hěn hǎochī.</span><span class='vi-back'>Anh ấy làm loại tráng miệng này rất ngon.</span>" +
+       "<span class='zh-back'>這種甜點，他做得很好吃。</span><br><span class='pinyin-back'>Zhè zhǒng tiándiǎn, tā zuò de hěn hǎochī.</span><span class='vi-back'>Loại tráng miệng này, anh ấy làm rất ngon.</span>" +
+       "<span class='zh-back'>越南菜，這家店做得不好吃。</span><br><span class='pinyin-back'>Yuènán cài, zhè jiā diàn zuò de bù hǎochī.</span><span class='vi-back'>Món Việt Nam, quán này làm không ngon.</span>" +
+       "<span class='zh-back'>這家店越南菜做得不好吃。</span><br><span class='pinyin-back'>Zhè jiā diàn Yuènán cài zuò de bù hǎochī.</span><span class='vi-back'>Quán này làm món Việt Nam không ngon.</span>" +
+       "</div>"
+  },
+
+  // THẺ 5
+  {
+    f: "<div style='text-align:center; width:100%; font-size:1.6em; font-weight:bold; margin-bottom:5px;'>BẠN NẤU ĂN THẾ NÀO?</div>" +
+       "<div class='zh-front'>你做飯做<span class='hl-blue'>得怎麼樣</span>？</div>" +
+       "<div class='pinyin'>Nǐ zuò fàn zuò de zěnmeyàng?</div>" +
+       "<div class='desc-front' style='font-size: 1.62em;'>" +
+       "Muốn hỏi trạng thái hành động thế nào: <b>Hành động + <span style='color: #dc2626; font-weight: bold;'>得怎麼樣</span></b>" +
+       "</div>",
+    b: "<div class='desc' style='line-height:1.5;'>" +
+       "<span class='zh-back'>他打籃球打得好嗎？</span><br><span class='pinyin-back'>Tā dǎ lánqiú dǎ de hǎo ma?</span><span class='vi-back'>Anh ấy đánh bóng rổ có tốt không?</span>" +
+       "<span class='zh-back'>中文，他說得好不好？</span><br><span class='pinyin-back'>Zhōngwén, tā shuō de hǎo bù hǎo?</span><span class='vi-back'>Tiếng Trung, anh ấy nói có tốt không?</span>" +
+       "<span class='zh-back'>你游泳游得怎么样？</span><br><span class='pinyin-back'>Nǐ yóuyǒng yóu de zěnmeyàng?</span><span class='vi-back'>Bạn bơi giỏi không?</span>" +
+       "<span class='zh-back'>你爸爸睡覺睡得怎麼樣？</span><br><span class='pinyin-back'>Nǐ bàba shuìjiào shuì de zěnmeyàng?</span><span class='vi-back'>Bố bạn ngủ thế nào?</span>" +
+       "</div>"
+  },
+
+  // THẺ 6
+  {
+    f: "<div style='text-align:center; width:100%; font-size:1.6em; font-weight:bold; margin-bottom:5px;'>ANH TA BIẾT NẤU ĂN</div>" +
+       "<div class='zh-front'>他<span class='hl-blue'>會</span>做飯</div>" +
+       "<div class='pinyin'>Tā huì zuò fàn</div>" +
+       "<div class='desc-front' style='font-size: 1.62em;'>" +
+       "Biết làm gì đó: <b><span style='color: #dc2626; font-weight: bold;'>會</span></b><br>" +
+       "Không biết làm gì đó: <b><span style='color: #dc2626; font-weight: bold;'>不會</span></b><br><br>" +
+       "<b><span style='color: #dc2626; font-weight: bold;'>會</span></b> là để chỉ kĩ năng có được thông qua học tập, rèn luyện. Ví như biết bơi (phải học mới biết), biết đánh máy (phải tập mới biết).<br><br>" +
+       "<b><span style='color: #dc2626; font-weight: bold;'>太會</span> + hành động + <span style='color: #dc2626; font-weight: bold;'>了</span></b>: (khen) giỏi/khéo (làm gì đó) quá" +
+       "</div>",
+    b: "<div class='desc' style='line-height:1.5;'>" +
+       "<span class='zh-back'>他哥哥會踢足球。</span><br><span class='pinyin-back'>Tā gēge huì tī zúqiú.</span><span class='vi-back'>Anh trai của anh ấy biết đá bóng.</span>" +
+       "<span class='zh-back'>他們兄弟姐妹都會游泳。</span><br><span class='pinyin-back'>Tāmen xiōngdì jiěmèi dōu huì yóuyǒng.</span><span class='vi-back'>Các anh chị em của họ đều biết bơi.</span>" +
+       "<span class='zh-back'>我会说中文。</span><br><span class='pinyin-back'>Wǒ huì shuō zhōngwén.</span><span class='vi-back'>Tôi biết nói tiếng Trung.</span>" +
+       "<span class='zh-back'>你太會說話了</span><br><span class='pinyin-back'>Nǐ tài huì shuōhuà le.</span><span class='vi-back'>Bạn khéo ăn nói quá.</span>" +
+       "<span class='zh-back'>我媽媽不會做甜點。</span><br><span class='pinyin-back'>Wǒ māmā bú huì zuò tiándiǎn.</span><span class='vi-back'>Mẹ tôi không biết làm tráng miệng.</span>" +
+       "<span class='zh-back'>我的家人都不會打棒球。</span><br><span class='pinyin-back'>Wǒ de jiārén dōu bú huì dǎ bàngqiú.</span><span class='vi-back'>Gia đình tôi đều không biết đánh bóng chày.</span>" +
+       "<span class='zh-back'>她不会说中文。</span><br><span class='pinyin-back'>Tā bú huì shuō zhōngwén.</span><span class='vi-back'>Cô ấy không biết nói tiếng Trung.</span>" +
+       "</div>"
+  },
+
+  // THẺ 7
+  {
+    f: "<div style='text-align:center; width:100%; font-size:1.6em; font-weight:bold; margin-bottom:5px;'>ANH TA CÓ BIẾT NẤU ĂN KHÔNG?</div>" +
+       "<div class='zh-front'>他<span class='hl-blue'>會</span>做飯<span class='hl-blue'>嗎</span>?</div>" +
+       "<div class='pinyin'>Tā huì zuò fàn ma?</div>" +
+       "<div class='desc-front' style='font-size: 1.62em;'>" +
+       "Có hai cách hỏi:<br>" +
+       "1. <b><span style='color: #dc2626; font-weight: bold;'>會</span>… <span style='color: #dc2626; font-weight: bold;'>嗎?</span></b><br>" +
+       "2. <b><span style='color: #dc2626; font-weight: bold;'>會不會</span>…?</b>" +
+       "</div>",
+    b: "<div class='desc' style='line-height:1.5;'>" +
+       "<span class='zh-back'>他弟弟會踢足球嗎？</span><br><span class='pinyin-back'>Tā dìdi huì tī zúqiú ma?</span><span class='vi-back'>Em trai anh ấy có biết đá bóng không?</span>" +
+       "<span class='zh-back'>你會說中文嗎?</span><br><span class='pinyin-back'>Nǐ huì shuō zhōngwén ma?</span><span class='vi-back'>Bạn có biết nói tiếng Trung không?</span>" +
+       "<span class='zh-back'>你會不會說中文？</span><br><span class='pinyin-back'>Nǐ huì bú huì shuō zhōngwén?</span><span class='vi-back'>Bạn có biết nói tiếng Trung không?</span>" +
+       "<span class='zh-back'>你姐姐會不會唱歌？</span><br><span class='pinyin-back'>Nǐ jiějie huì bú huì chànggē?</span><span class='vi-back'>Chị gái của bạn có biết hát không?</span>" +
+       "<span class='zh-back'>你姐姐會唱歌嗎?</span><br><span class='pinyin-back'>Nǐ jiějie huì chànggē ma?</span><span class='vi-back'>Chị gái bạn có biết hát không?</span>" +
+       "<span class='zh-back'>你會游泳嗎?</span><br><span class='pinyin-back'>Nǐ huì yóuyǒng ma?</span><span class='vi-back'>Bạn có biết bơi không?</span>" +
+       "<span class='zh-back'>你會不會游泳?</span><br><span class='pinyin-back'>Nǐ huì bú huì yóuyǒng?</span><span class='vi-back'>Bạn có biết bơi không?</span>" +
+       "</div>"
+  },
+
+  // THẺ 8
+  {
+    f: "<div style='text-align:center; width:100%; font-size:1.6em; font-weight:bold; margin-bottom:5px;'>ĐẾN ĐÓ/ĐẾN ĐÂY</div>" +
+       "<div class='zh-front'><span class='hl-blue'>到</span>我家<span class='hl-blue'>來</span><br><span class='hl-blue'>到</span>他家<span class='hl-blue'>去</span></div>" +
+       "<div class='pinyin'>dào wǒ jiā lái / dào tā jiā qù</div>" +
+       "<div class='desc-front' style='font-size: 1.62em;'>" +
+       "Khẳng định: <b><span style='color: #dc2626; font-weight: bold;'>到</span> + nơi chốn + <span style='color: #dc2626; font-weight: bold;'>去/來</span></b><br>" +
+       "Phủ định: <b><span style='color: #dc2626; font-weight: bold;'>不到</span> + nơi chốn + <span style='color: #dc2626; font-weight: bold;'>去/來</span></b><br>" +
+       "Hỏi: <b><span style='color: #dc2626; font-weight: bold;'>到</span> + nơi chốn + <span style='color: #dc2626; font-weight: bold;'>去/來嗎?</span></b> hoặc <b><span style='color: #dc2626; font-weight: bold;'>到不到</span> + nơi chốn + <span style='color: #dc2626; font-weight: bold;'>去/來?</span></b><br><br>" +
+       "Nếu người nói ở điểm đến, thì dùng <b><span style='color: #dc2626; font-weight: bold;'>來</span></b>, người nói không ở điểm đến thì dùng <b><span style='color: #dc2626; font-weight: bold;'>去</span></b>." +
+       "</div>",
+    b: "<div class='desc' style='line-height:1.5;'>" +
+       "<span class='zh-back'>他這個週末到臺灣來。</span><br><span class='pinyin-back'>Tā zhège zhōumò dào Táiwān lái.</span><span class='vi-back'>Cuối tuần này anh ấy đến Đài Loan (Người nói câu này đang ở Đài Loan).</span>" +
+       "<span class='zh-back'>老師明天到臺北來。</span><br><span class='pinyin-back'>Lǎoshī míngtiān dào Táiběi lái.</span><span class='vi-back'>Ngày mai thầy giáo đến Đài Bắc.</span>" +
+       "<span class='zh-back'>想吃牛肉麵嗎？明天我們可以到那家店去。</span><br><span class='pinyin-back'>Xiǎng chī niúròu miàn ma? Míngtiān wǒmen kěyǐ dào nà jiā diàn qù.</span><span class='vi-back'>Muốn ăn mì bò không? Ngày mai chúng ta có thể đến quán đó. (Người nói hiện không ở quán mì bò)</span>" +
+       "<span class='zh-back'>明天到我家來吧！</span><br><span class='pinyin-back'>Míngtiān dào wǒ jiā lái ba!</span><span class='vi-back'>Ngày mai đến nhà tôi nhé!</span>" +
+       "<span class='zh-back'>王先生明天不到臺北來。</span><br><span class='pinyin-back'>Wáng xiānshēng míngtiān bú dào Táiběi lái.</span><span class='vi-back'>Ngày mai ông Vương không đến Đài Bắc.</span>" +
+       "<span class='zh-back'>那家的越南菜不好吃。他們不到那家餐廳去。</span><br><span class='pinyin-back'>Nà jiā de Yuènán cài bù hǎochī. Tāmen bú dào nà jiā cāntīng qù.</span><span class='vi-back'>Món Việt ở quán đó không ngon. Họ không đến nhà hàng đó.</span>" +
+       "<span class='zh-back'>他晚上去看電影，不到我家來，你呢？</span><br><span class='pinyin-back'>Tā wǎnshang qù kàn diànyǐng, bú dào wǒ jiā lái, nǐ ne?</span><span class='vi-back'>Tối anh ấy đi xem phim, không đến nhà tôi, còn bạn thì sao?</span>" +
+       "<span class='zh-back'>你妹妹到不到臺灣來？</span><br><span class='pinyin-back'>Nǐ mèimei dào bú dào Táiwān lái?</span><span class='vi-back'>Em gái bạn có đến Đài Loan không?</span>" +
+       "<span class='zh-back'>他們到不到我家來？</span><br><span class='pinyin-back'>Tāmen dào bú dào wǒ jiā lái?</span><span class='vi-back'>Họ có đến nhà tôi không?</span>" +
+       "</div>"
+  },
+
+  // THẺ 9
+  {
+    f: "<div style='text-align:center; width:100%; font-size:1.6em; font-weight:bold; margin-bottom:5px;'>CÁCH NÓI ĐẾN ĐÂU ĐÓ CHUNG CHUNG</div>" +
+       "<div class='zh-front'><span class='hl-blue'>到</span>我家</div>" +
+       "<div class='pinyin'>dào wǒ jiā</div>" +
+       "<div class='desc-front' style='font-size: 1.62em;'>" +
+       "Không cần cả 來 lẫn 去, chỉ cần 到 và địa điểm là đủ." +
+       "</div>",
+    b: "<div class='desc' style='line-height:1.5;'>" +
+       "<span class='zh-back'>這麼多家餐廳，我們要到哪一家？</span><br><span class='pinyin-back'>Zhème duō jiā cāntīng, wǒmen yào dào nǎ yì jiā?</span><span class='vi-back'>Có nhiều nhà hàng thế này, chúng ta nên đến nhà hàng nào?</span>" +
+       "<span class='zh-back'>他們明天晚上要到王老師家。你想去嗎？</span><br><span class='pinyin-back'>Tāmen míngtiān wǎnshang yào dào Wáng lǎoshī jiā. Nǐ xiǎng qù ma?</span><span class='vi-back'>Tối mai họ sẽ đến nhà thầy Vương. Bạn muốn đi không?</span>" +
+       "<span class='zh-back'>歡迎你到我家。</span><br><span class='pinyin-back'>Huānyíng nǐ dào wǒ jiā.</span><span class='vi-back'>Chào mừng bạn đến nhà tôi.</span>" +
+       "</div>"
+  },
+
+  // THẺ 10
+  {
+    f: "<div style='text-align:center; width:100%; font-size:1.6em; font-weight:bold; margin-bottom:5px;'>CÔ GÁI CHÚNG TA GẶP TỐI HÔM QUA ĐÓ THẬT LÀ XINH</div>" +
+       "<div class='zh-front'>昨天晚上我們見<span class='hl-blue'>的那個</span>小姐真漂亮</div>" +
+       "<div class='pinyin'>Zuótiān wǎnshang wǒmen jiàn de nàge xiǎojiě zhēn piàoliang</div>" +
+       "<div class='desc-front' style='font-size: 1.62em;'>" +
+       "Khi nhắc đến một con người/sự vật mà cả người nghe và người nói đều đã biết là ai rồi, thì dùng <b><span style='color: #dc2626; font-weight: bold;'>這/那</span> + lượng từ</b>.<br><br>" +
+       "Phần bổ nghĩa thêm cho con người/sự vật đó sẽ nằm ở trước cả cụm <b><span style='color: #dc2626; font-weight: bold;'>這/那</span> + lượng từ</b> và kết nối với nó bằng <b><span style='color: #dc2626; font-weight: bold;'>的</span></b>.<br><br>" +
+       "Nếu có thêm từ miêu tả đặc điểm, hay tính chất của con người/sự vật đó, thì từ miêu tả này nằm <b>sau <span style='color: #dc2626; font-weight: bold;'>這/那</span> + lượng từ</b>." +
+       "</div>",
+    b: "<div class='desc' style='line-height:1.5;'>" +
+       "<span class='zh-back'>我們昨天去的那家餐廳的菜很好吃。</span><br><span class='pinyin-back'>Wǒmen zuótiān qù de nà jiā cāntīng de cài hěn hǎochī.</span><span class='vi-back'>Món ăn của nhà hàng mà chúng ta đi ngày hôm qua rất ngon.</span>" +
+       "<span class='zh-back'>她想去的那個地方有點遠兒。</span><br><span class='pinyin-back'>Tā xiǎng qù de nà ge dìfang yǒudiǎn yuǎnr.</span><span class='vi-back'>Nơi mà cô ấy muốn đi có hơi xa một chút.</span>" +
+       "<span class='zh-back'>你媽媽給我們的那種水果叫什麼？</span><br><span class='pinyin-back'>Nǐ māmā gěi wǒmen de nà zhǒng shuǐguǒ jiào shénme?</span><span class='vi-back'>Loại hoa quả mà mẹ bạn cho chúng ta gọi là gì?</span>" +
+       "<span class='zh-back'>在對面的超市買東西的那個高高的人是我朋友的哥哥。</span><br><span class='pinyin-back'>Zài duìmiàn de chāoshì mǎi dōngxi de nà ge gāo gāo de rén shì wǒ péngyǒu de gēge.</span><span class='vi-back'>Người cao cao đang mua đồ ở siêu thị đối diện là anh trai của bạn tôi.</span>" +
+       "<span class='zh-back'>你吃的這個包子是誰做的？</span><br><span class='pinyin-back'>Nǐ chī de zhè ge bāozi shì shuí zuò de?</span><span class='vi-back'>Chiếc bánh bao mà bạn đang ăn là do ai làm?</span>" +
+       "<span class='zh-back'>你昨天看的那個電影是什麼電影？</span><br><span class='pinyin-back'>Nǐ zuótiān kàn de nà ge diànyǐng shì shénme diànyǐng?</span><span class='vi-back'>Bộ phim mà bạn xem ngày hôm qua là phim gì?</span>" +
+       "<span class='zh-back'>你昨天看的那個美國電影好看不好看？</span><br><span class='pinyin-back'>Nǐ zuótiān kàn de nà ge Měiguó diànyǐng hǎo kàn bù hǎo kàn?</span><span class='vi-back'>Bộ phim Mỹ mà bạn xem ngày hôm qua có hay không?</span>" +
+       "<span class='zh-back'>你最喜歡去的那個地方有什麼好玩的？</span><br><span class='pinyin-back'>Nǐ zuì xǐhuan qù de nà ge dìfang yǒu shénme hǎowán de?</span><span class='vi-back'>Nơi mà bạn thích đi nhất có gì vui?</span>" +
+       "</div>"
+  }
+];
+
+let idx = 0;
+
+function render() {
+  document.getElementById('frontFace').innerHTML = cards[idx].f;
+  document.getElementById('backFace').innerHTML = cards[idx].b;
+  document.getElementById('progress').innerText = `Thẻ ${idx + 1} / ${cards.length}`;
+}
+
+function flipCard() {
+  document.getElementById('card').classList.toggle('flipped');
+}
+
+function nextCard() {
+  idx = (idx + 1) % cards.length;
+  document.getElementById('card').classList.remove('flipped');
+  render();
+}
+
+function prevCard() {
+  idx = (idx - 1 + cards.length) % cards.length;
+  document.getElementById('card').classList.remove('flipped');
+  render();
+}
+
+document.addEventListener('keydown', function(event) {
+  if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+    nextCard();
+    event.preventDefault();
+  } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+    prevCard();
+    event.preventDefault();
+  } else if (event.key === ' ' || event.key === 'Enter') {
+    flipCard();
+    event.preventDefault();
+  }
+});
+
+render();
+</script>
+</body>
+</html>

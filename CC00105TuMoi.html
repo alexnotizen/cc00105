@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BÀI 5 - TỪ MỚI</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0; min-height:100vh; font-family:Arial,"Microsoft YaHei",sans-serif;
+  background:linear-gradient(135deg,#eef4ff,#f9fbff);
+  display:flex; justify-content:center; color:#202124;
+}
+.app{width:min(864px,94vw); padding:28px 0 36px}
+h1{text-align:center;margin:0 0 8px;font-size:28px}
+.subtitle{text-align:center;color:#666;margin-bottom:18px}
+.progress{text-align:center;font-size:15px;color:#666;margin-bottom:14px}
+.card-wrap{perspective:1200px; cursor:pointer}
+.card{
+  width:100%; height:520px; position:relative; transform-style:preserve-3d;
+  transition:transform .55s ease;
+}
+.card.flipped{transform:rotateY(180deg)}
+.face{
+  position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden;
+  border-radius:24px; background:white; box-shadow:0 12px 35px rgba(30,60,100,.15);
+  display:flex; flex-direction:column; justify-content:center; align-items:center;
+  padding:30px; border:1px solid #e6eaf0; text-align:center;
+}
+.zh{
+  color: #e53e3e;
+  font-weight: bold;
+}
+.front .han{font-size:198px;}
+.front .hint{margin-top:28px;color:#999;font-size:28px}
+.back{transform:rotateY(180deg)}
+.back .han{font-size:80px; margin-bottom:12px;}
+.pinyin{font-size:48px;font-weight:700;color:#2b6cb0;margin-bottom:8px}
+.pos{font-size:30px;font-style:italic;color:#718096;margin-bottom:12px}
+.meaning{font-size:40px;color:#2d3748;font-weight:500}
+.controls{display:flex;gap:12px;justify-content:center;margin-top:22px}
+button{
+  border:0;border-radius:14px;padding:13px 20px;font-size:16px;
+  cursor:pointer;background:#e9eef7;color:#233044;
+}
+button.primary{background:#2563eb;color:white}
+button:hover{filter:brightness(.97)}
+.extra{display:flex;justify-content:center;gap:10px;margin-top:14px}
+.speak{background:#fff4d6}
+.shuffle{background:#e9f8ef}
+@media(max-width:520px){
+ .app{padding-top:20px}.card{height:464px}
+ .front .han{font-size:144px}
+ .front .hint{font-size:22px}
+ .back .han{font-size:60px}
+ .pinyin{font-size:36px}
+ .pos{font-size:24px}
+ .meaning{font-size:30px}
+ .controls button{padding:12px 14px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>🇨🇳 BÀI 5 - TỪ MỚI</h1>
+ 
+  <div class="progress" id="progress"></div>
+
+  <div class="card-wrap" id="cardWrap" onclick="flipCard()">
+    <div class="card" id="card">
+      <div class="face front">
+        <div class="han zh" id="frontHan"></div>
+     
+      </div>
+      <div class="face back">
+        <div class="han zh" id="backHan"></div>
+        <div class="pinyin" id="pinyin"></div>
+        <div class="pos" id="pos"></div>
+        <div class="meaning" id="meaning"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button onclick="event.stopPropagation();prevCard()">← Trước</button>
+    <button class="primary" onclick="event.stopPropagation();flipCard()">Lật thẻ</button>
+    <button onclick="event.stopPropagation();nextCard()">Tiếp →</button>
+  </div>
+  <div class="extra">
+    <button class="speak" onclick="event.stopPropagation();speak()">🔊 Nghe phát âm</button>
+    <button class="shuffle" onclick="event.stopPropagation();shuffleCards()">🔀 Trộn từ</button>
+  </div>
+</div>
+
+<script>
+const originalCards = [
+  {"han": "牛肉", "pinyin": "niúròu", "pos": "danh từ", "meaning": "thịt bò"},
+  {"han": "麵", "pinyin": "miàn", "pos": "danh từ", "meaning": "mì, mỳ"},
+  {"han": "真", "pinyin": "zhēn", "pos": "phó từ", "meaning": "thật, thực sự"},
+  {"han": "好吃", "pinyin": "hǎochī", "pos": "tính từ", "meaning": "ngon"},
+  {"han": "說", "pinyin": "shuō", "pos": "động từ", "meaning": "nói"},
+  {"han": "少", "pinyin": "shǎo", "pos": "tính từ", "meaning": "ít"},
+  {"han": "有名", "pinyin": "yǒumíng", "pos": "tính từ", "meaning": "nổi tiếng, có tiếng"},
+  {"han": "小吃", "pinyin": "xiǎochī", "pos": "danh từ", "meaning": "món ăn nhẹ, đồ ăn vặt"},
+  {"han": "最", "pinyin": "zuì", "pos": "phó từ", "meaning": "nhất"},
+  {"han": "湯", "pinyin": "tāng", "pos": "danh từ", "meaning": "canh, nước dùng"},
+  {"han": "這麼", "pinyin": "zhème", "pos": "phó từ", "meaning": "như thế này, đến vậy"},
+  {"han": "知道", "pinyin": "zhīdào", "pos": "động từ", "meaning": "biết"},
+  {"han": "家", "pinyin": "jiā", "pos": "lượng từ", "meaning": "dùng cho nhà hàng, cửa hàng, siêu thị..."},
+  {"han": "店", "pinyin": "diàn", "pos": "danh từ", "meaning": "cửa hàng, tiệm"},
+  {"han": "一定", "pinyin": "yīdìng", "pos": "phó từ", "meaning": "nhất định, phải"},
+  {"han": "點", "pinyin": "diǎn", "pos": "động từ", "meaning": "gọi (món ăn)"},
+  {"han": "碗", "pinyin": "wǎn", "pos": "lượng từ", "meaning": "một bát"},
+  {"han": "是啊", "pinyin": "shì a", "pos": "cụm từ", "meaning": "đúng vậy, phải đấy"},
+  {"han": "小籠包", "pinyin": "xiǎolóngbāo", "pos": "danh từ", "meaning": "bánh bao nhỏ<br>(có nước xúp bên trong, vỏ mỏng)"},
+  {"han": "臭豆腐", "pinyin": "chòu dòufu", "pos": "danh từ", "meaning": "đậu phụ thối"},
+  {"han": "太好了", "pinyin": "tài hǎo le", "pos": "cụm từ", "meaning": "tuyệt quá, thật tuyệt"},
+  {"han": "昨天", "pinyin": "zuótiān", "pos": "danh từ", "meaning": "hôm qua"},
+  {"han": "餐廳", "pinyin": "cāntīng", "pos": "danh từ", "meaning": "nhà hàng"},
+  {"han": "可是", "pinyin": "kěshì", "pos": "liên từ", "meaning": "nhưng, tuy nhiên"},
+  {"han": "辣", "pinyin": "là", "pos": "tính từ", "meaning": "cay"},
+  {"han": "怕", "pinyin": "pà", "pos": "động từ", "meaning": "không thích, sợ"},
+  {"han": "所以", "pinyin": "suǒyǐ", "pos": "liên từ", "meaning": "vì vậy, nên"},
+  {"han": "自己", "pinyin": "zìjǐ", "pos": "danh từ", "meaning": "bản thân, tự mình"},
+  {"han": "做飯", "pinyin": "zuòfàn", "pos": "động từ", "meaning": "nấu cơm, nấu ăn"},
+  {"han": "得", "pinyin": "de", "pos": "tiểu từ", "meaning": "trợ từ bổ ngữ"},
+  {"han": "會", "pinyin": "huì", "pos": "trợ động từ", "meaning": "có thể (làm được do học tập), biết"},
+  {"han": "甜點", "pinyin": "tiándiǎn", "pos": "danh từ", "meaning": "món tráng miệng"},
+  {"han": "不錯", "pinyin": "búcuò", "pos": "tính từ", "meaning": "không tệ, khá tốt"},
+  {"han": "可以", "pinyin": "kěyǐ", "pos": "trợ động từ", "meaning": "có thể (chỉ khả năng/cho phép)"},
+  {"han": "教", "pinyin": "jiāo", "pos": "động từ", "meaning": "dạy, chỉ bảo"},
+  {"han": "到", "pinyin": "dào", "pos": "giới từ", "meaning": "đến (chỉ điểm đến)"},
+  {"han": "有一點", "pinyin": "yǒu yīdiǎn", "pos": "cụm từ", "meaning": "có hơi"},
+  {"han": "不好", "pinyin": "bù hǎo", "pos": "cụm từ", "meaning": "không tốt, không ngon"}
+];
+
+let cards = [...originalCards];
+let index = 0;
+let flipped = false;
+
+function render(){
+  const c = cards[index];
+  document.getElementById('frontHan').textContent = c.han;
+  document.getElementById('backHan').textContent = c.han;
+  document.getElementById('pinyin').textContent = c.pinyin;
+  document.getElementById('pos').textContent = c.pos;
+  document.getElementById('meaning').innerHTML = c.meaning;
+  document.getElementById('progress').textContent = `Từ ${index+1} / ${cards.length}`;
+  document.getElementById('card').classList.toggle('flipped', flipped);
+}
+
+function flipCard(){
+  flipped = !flipped;
+  document.getElementById('card').classList.toggle('flipped', flipped);
+}
+
+function nextCard(){
+  index = (index + 1) % cards.length;
+  flipped = false; render();
+}
+
+function prevCard(){
+  index = (index - 1 + cards.length) % cards.length;
+  flipped = false; render();
+}
+
+function shuffleCards(){
+  for(let i=cards.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [cards[i],cards[j]]=[cards[j],cards[i]];
+  }
+  index=0; flipped=false; render();
+}
+
+function speak(){
+  const text=cards[index].han;
+  if('speechSynthesis' in window){
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang='zh-CN'; u.rate=.75;
+    speechSynthesis.speak(u);
+  }else{
+    alert('Trình duyệt của bạn không hỗ trợ phát âm.');
+  }
+}
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight') nextCard();
+  else if(e.key==='ArrowLeft') prevCard();
+  else if(e.key===' ' || e.key==='Enter'){e.preventDefault();flipCard();}
+});
+
+render();
+</script>
+</body>
+</html>

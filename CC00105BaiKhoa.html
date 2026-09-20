@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BÀI 5 - BÀI KHÓA</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0; min-height:100vh; font-family:Arial,"Microsoft YaHei",sans-serif;
+  background:linear-gradient(135deg,#eef4ff,#f9fbff);
+  display:flex; justify-content:center; color:#202124;
+}
+.app{width:min(912px,96vw); padding:20px 0 30px}
+h1{text-align:center;margin:0 0 16px;font-size:26px}
+.progress{text-align:center;font-size:14px;color:#666;margin-bottom:12px}
+.card-wrap{perspective:1200px; cursor:pointer}
+.card{
+  width:100%; height:580px; position:relative; transform-style:preserve-3d;
+  transition:transform .55s ease;
+}
+.card.flipped{transform:rotateY(180deg)}
+.face{
+  position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden;
+  border-radius:24px; background:white; box-shadow:0 12px 35px rgba(30,60,100,.15);
+  display:flex; flex-direction:column; justify-content:space-between;
+  padding:28px 30px; border:1px solid #e6eaf0; overflow:hidden;
+}
+.back{transform:rotateY(180deg)}
+
+.card-content {
+  flex: 1;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.context-title {
+  font-weight: bold;
+  margin-bottom: 16px;
+  font-size: 18px;
+  color: #2c3e50;
+  line-height: 1.4;
+  border-bottom: 1px solid #edf2f7;
+  padding-bottom: 8px;
+}
+.dialogue-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.dialogue-table td {
+  vertical-align: top;
+  padding: 8px 0;
+}
+.speaker-col {
+  width: 80px;
+  color: #000000;
+  font-weight: bold;
+  font-size: 32px;
+  white-space: nowrap;
+}
+.speech-col {
+  color: #e53e3e;
+  font-weight: bold;
+  font-size: 36px;
+  line-height: 1.4;
+}
+.pinyin-inline {
+  color: #4a5568;
+  font-style: italic;
+  font-size: 23px;
+  margin-top: 4px;
+  display: block;
+}
+
+.audio-btn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 24px;
+  margin-left: 8px;
+  padding: 2px 6px;
+  border-radius: 50%;
+  transition: background-color 0.2s;
+  vertical-align: middle;
+}
+.audio-btn:hover {
+  background-color: #edf2f7;
+}
+
+.hint{color:#999; font-size:13px; text-align:center; margin-top:10px}
+.controls{display:flex;gap:12px;justify-content:center;margin-top:18px}
+button{
+  border:0;border-radius:14px;padding:12px 18px;font-size:15px;
+  cursor:pointer;background:#e9eef7;color:#233044;
+}
+button.primary{background:#2563eb;color:white}
+button:hover{filter:brightness(.97)}
+
+/* Định dạng riêng cho mặt sau để áp dụng tăng cỡ chữ 65% */
+.back .speaker-col {
+  font-size: 26px;
+}
+.back .speech-col {
+  font-size: 30px;
+}
+
+@media(max-width:520px){
+ .app{padding-top:16px}.card{height:600px}
+ .face{padding:20px 18px}
+ .context-title{font-size:14px; margin-bottom:12px}
+ .speaker-col{width:70px; font-size:24px}
+ .speech-col{font-size:26px}
+ .back .speaker-col{font-size:20px}
+ .back .speech-col{font-size:22px}
+ .pinyin-inline{font-size:16px;}
+ .controls button{padding:10px 12px; font-size:14px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>🇨🇳 BÀI 5 - BÀI KHÓA</h1>
+  <div class="progress" id="progress"></div>
+
+  <div class="card-wrap" id="cardWrap" onclick="flipCard()">
+    <div class="card" id="card">
+      <div class="face front">
+        <div class="card-content" id="frontContent"></div>
+      </div>
+      <div class="face back">
+        <div class="card-content" id="backContent"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button onclick="event.stopPropagation();prevCard()">← Trước</button>
+    <button class="primary" onclick="event.stopPropagation();flipCard()">Lật thẻ</button>
+    <button onclick="event.stopPropagation();nextCard()">Tiếp →</button>
+  </div>
+</div>
+
+<script>
+const originalCards = [
+  {
+    "frontContext": "BÀI KHÓA 1",
+    "frontLines": [
+      { "speaker": "月美:", "speech": "很多人都說臺灣有不少有名的小吃。" },
+      { "speaker": "明華:", "speech": "是啊！牛肉麵、小籠包、臭豆腐……都很好吃。" },
+      { "speaker": "月美:", "speech": "你最喜歡吃什麼？" },
+      { "speaker": "明華:", "speech": "牛肉麵。牛肉好吃，湯也好喝。" },
+      { "speaker": "月美:", "speech": "這麼好吃，我很想吃。" },
+      { "speaker": "明華:", "speech": "我知道一家有名的牛肉麵店，我們一起去吃，怎麼樣？" },
+      { "speaker": "月美:", "speech": "太好了！" },
+      { "speaker": "明華:", "speech": "我們明天去。一定要點大碗的。" }
+    ],
+    "backLines": [
+      { "speaker": "月美:", "speech": "很多人都說臺灣有不少有名的小吃。", "pinyin": "Hěn duō rén dōu shuō Táiwān yǒu bù shǎo yǒumíng de xiǎochī.", "meaning": "Nhiều người đều nói Đài Loan có không ít món ăn vặt nổi tiếng." },
+      { "speaker": "明華:", "speech": "是啊！牛肉麵、小籠包、臭豆腐……都很好吃。", "pinyin": "Shì a. Niúròu miàn, xiǎolóngbāo, chòu dòufǔ... dōu hěn hǎochī.", "meaning": "Đúng vậy! Mì bò, xiaolongbao, đậu phụ thối... đều rất ngon." },
+      { "speaker": "月美:", "speech": "你最喜歡吃什麼？", "pinyin": "Nǐ zuì xǐhuan chī shénme?", "meaning": "Bạn thích ăn gì nhất?" },
+      { "speaker": "明華:", "speech": "牛肉麵。牛肉好吃，湯也好喝。", "pinyin": "Niúròu miàn. Niúròu hǎochī, tāng yě hǎohē.", "meaning": "Mì bò. Thịt bò ngon, nước dùng cũng ngon." },
+      { "speaker": "月美:", "speech": "這麼好吃，我很想吃。", "pinyin": "Zhème hǎochī, wǒ hěn xiǎng chī.", "meaning": "Ngon thế này, tôi rất muốn ăn." },
+      { "speaker": "明華:", "speech": "我知道一家有名的牛肉麵店，我們一起去吃，怎麼樣？", "pinyin": "Wǒ zhīdào yī jiā yǒumíng de niúròu miàn diàn. Wǒmen yìqǐ qù chī, zěnmeyàng?", "meaning": "Tôi biết một quán mì bò nổi tiếng, chúng ta cùng đi ăn nhé, thế nào?" },
+      { "speaker": "月美:", "speech": "太好了！", "pinyin": "Tài hǎo le!", "meaning": "Tuyệt quá!" },
+      { "speaker": "明華:", "speech": "我們明天去。一定要點大碗的。", "pinyin": "Wǒmen míngtiān qù. Yīdìng yào diǎn dà wǎn de.", "meaning": "Ngày mai chúng ta đi nhé. Nhất định phải gọi bát lớn." }
+    ]
+  },
+  {
+    "frontContext": "BÀI KHÓA 2",
+    "frontLines": [
+      { "speaker": "月美:", "speech": "昨天晚上那家餐廳的菜很好吃，可是有一點辣。" },
+      { "speaker": "安同:", "speech": "我也怕辣，所以我喜歡自己做飯。" },
+      { "speaker": "月美:", "speech": "你做飯做得怎麼樣？" },
+      { "speaker": "安同:", "speech": "我做得不好。你會做飯嗎？" },
+      { "speaker": "月美:", "speech": "會。我的甜點也做得不錯。" },
+      { "speaker": "安同:", "speech": "我最喜歡吃甜點。你可以教我嗎？" },
+      { "speaker": "月美:", "speech": "好的，這個週末，你到我家來。" },
+      { "speaker": "安同:", "speech": "好啊！謝謝你。" }
+    ],
+    "backLines": [
+      { "speaker": "月美:", "speech": "昨天晚上那家餐廳的菜很好吃，可是有一點辣。", "pinyin": "Zuótiān wǎnshàng nà jiā cāntīng de cài hěn hǎochī, kěshì yǒu yīdiǎn là.", "meaning": "Tối qua món ăn ở nhà hàng đó rất ngon, nhưng hơi cay một chút." },
+      { "speaker": "安同:", "speech": "我也怕辣，所以我喜歡自己做飯。", "pinyin": "Wǒ yě pà là, suǒyǐ wǒ xǐhuan zìjǐ zuòfàn.", "meaning": "Tôi cũng sợ cay, cho nên tôi thích tự mình nấu ăn." },
+      { "speaker": "月美:", "speech": "你做飯做得怎麼樣？", "pinyin": "Nǐ zuòfàn zuò de zěnme yàng?", "meaning": "Bạn nấu ăn thế nào?" },
+      { "speaker": "安同:", "speech": "我做得不好。你會做飯嗎？", "pinyin": "Wǒ zuò de bù hǎo. Nǐ huì zuòfàn ma?", "meaning": "Tôi nấu không ngon. Bạn có biết nấu ăn không?" },
+      { "speaker": "月美:", "speech": "會。我的甜點也做得不錯。", "pinyin": "Huì. Wǒ de tiándiǎn yě zuò de búcuò.", "meaning": "Có. Món tráng miệng của tôi làm cũng không tệ." },
+      { "speaker": "安同:", "speech": "我最喜歡吃甜點。你可以教我嗎？", "pinyin": "Wǒ zuì xǐhuan chī tiándiǎn. Nǐ kěyǐ jiāo wǒ ma?", "meaning": "Tôi thích ăn tráng miệng nhất. Bạn có thể dạy tôi không?" },
+      { "speaker": "月美:", "speech": "好的，這個週末，你到我家來。", "pinyin": "Hǎode, zhè ge zhōumò, nǐ dào wǒ jiā lái.", "meaning": "Được rồi, cuối tuần này, bạn đến nhà tôi nhé." },
+      { "speaker": "安同:", "speech": "好啊！謝謝你。", "pinyin": "Hǎo a! Xièxie nǐ.", "meaning": "Được thôi! Cảm ơn bạn." }
+    ]
+  }
+];
+
+let cards = [...originalCards];
+let index = 0;
+let flipped = false;
+
+function speakText(event, text) {
+  event.stopPropagation();
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'zh-CN';
+    utterance.rate = 0.9;
+    window.speechSynthesis.speak(utterance);
+  } else {
+    alert('Trình duyệt của bạn không hỗ trợ tính năng phát âm.');
+  }
+}
+
+function render(){
+  const c = cards[index];
+  
+  let frontHtml = `<div class="context-title">${c.frontContext}</div><table class="dialogue-table">`;
+  c.frontLines.forEach(line => {
+    frontHtml += `
+      <tr>
+        <td class="speaker-col">${line.speaker}</td>
+        <td class="speech-col">
+          ${line.speech}
+          <button class="audio-btn" onclick="speakText(event, '${line.speech.replace(/'/g, "\\'")}')" title="Nghe phát âm">🔊</button>
+        </td>
+      </tr>`;
+  });
+  frontHtml += `</table>`;
+  document.getElementById('frontContent').innerHTML = frontHtml;
+
+  let backHtml = `<div class="context-title">${c.frontContext}</div><table class="dialogue-table">`;
+  c.backLines.forEach(line => {
+    backHtml += `
+      <tr>
+        <td class="speaker-col">${line.speaker}</td>
+        <td class="speech-col">
+          ${line.speech}
+          <button class="audio-btn" onclick="speakText(event, '${line.speech.replace(/'/g, "\\'")}')" title="Nghe phát âm">🔊</button>
+          <div class="pinyin-inline">${line.pinyin}</div>
+          <div style="font-size: 20px; color: #4b5563; font-weight: normal; margin-top: 4px;">${line.meaning}</div>
+        </td>
+      </tr>`;
+  });
+  backHtml += `</table>`;
+  document.getElementById('backContent').innerHTML = backHtml;
+
+  document.getElementById('progress').textContent = `Thẻ ${index+1} / ${cards.length}`;
+  document.getElementById('card').classList.toggle('flipped', flipped);
+}
+
+function flipCard(){
+  flipped = !flipped;
+  document.getElementById('card').classList.toggle('flipped', flipped);
+}
+
+function nextCard(){
+  index = (index + 1) % cards.length;
+  flipped = false; render();
+}
+
+function prevCard(){
+  index = (index - 1 + cards.length) % cards.length;
+  flipped = false; render();
+}
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight') nextCard();
+  else if(e.key==='ArrowLeft') prevCard();
+  else if(e.key===' ' || e.key==='Enter'){e.preventDefault();flipCard();}
+});
+
+render();
+</script>
+</body>
+</html>
